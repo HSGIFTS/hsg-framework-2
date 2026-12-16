@@ -1,0 +1,9 @@
+class HSGNumberDisplay extends HTMLElement {
+ static get observedAttributes(){return ['value','format','currency','unit','decimals','min-decimals','colors','positive-color','negative-color','zero-color','locale','empty'];}
+ connectedCallback(){if(!this.shadowRoot)this.attachShadow({mode:'open'});this.render();}
+ attributeChangedCallback(){this.render();}
+ get value(){const raw=this.getAttribute('value');return raw===null||!raw.trim()||!Number.isFinite(Number(raw))?null:Number(raw);}
+ set value(v){if(v==null)this.removeAttribute('value');else this.setAttribute('value',String(v));}
+ render(){if(!this.shadowRoot)return;const n=this.value;const span=document.createElement('span');span.style.fontVariantNumeric='tabular-nums';if(n===null){span.textContent=this.getAttribute('empty')||'—';this.shadowRoot.replaceChildren(span);return;}const format=this.getAttribute('format')||'number';const digits=(key,fallback)=>{const raw=this.getAttribute(key);return raw===null?fallback:Math.min(20,Math.max(0,Math.trunc(Number(raw)||0)));};const max=digits('decimals',format==='compact'?2:3),min=Math.min(max,digits('min-decimals',0));const options={maximumFractionDigits:max,minimumFractionDigits:min};if(format==='compact')options.notation='compact';let result;try{result=new Intl.NumberFormat(this.getAttribute('locale')||'en-US',options).format(n);}catch{result=new Intl.NumberFormat('en-US',options).format(n);}if(format==='money')result+=' '+(this.getAttribute('currency')||'TZS');if(format==='quantity'&&this.getAttribute('unit'))result+=' '+this.getAttribute('unit');if(format==='percent')result+='%';span.textContent=result;if(this.hasAttribute('colors'))span.style.color=n>0?(this.getAttribute('positive-color')||'#16834b'):n<0?(this.getAttribute('negative-color')||'#c33'):(this.getAttribute('zero-color')||'inherit');this.shadowRoot.replaceChildren(span);}
+}
+customElements.define('hsg-number-display',HSGNumberDisplay);
