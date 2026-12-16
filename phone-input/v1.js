@@ -7,9 +7,13 @@ class HSGPhoneInput extends HTMLElement {
  const hint=document.createElement('small');hint.setAttribute('aria-live','polite');
  root.append(style,input,hint);this._input=input;
  const refresh=()=>{const v=this.value;input.setAttribute('aria-invalid',String(!!input.value.trim()&&!v));hint.textContent=v?'Valid format: '+v:input.value.trim()?'Enter a valid Tanzanian mobile number':'Supports 06, 07, 6, 7, 255 and +255 prefixes';};
- this._refresh=refresh;
- input.addEventListener('input',e=>{e.stopPropagation();refresh();this.dispatchEvent(new Event('input',{bubbles:true}));});
- input.addEventListener('blur',()=>{if(this.value)input.value=this.value;refresh();});
+ const limit=s=>{const clean=s.replace(/[\s()-]/g,'');const max=clean.startsWith('+')?13:clean.startsWith('2')?12:clean.startsWith('0')?10:9;return {clean,max};};
+ input.addEventListener('beforeinput',e=>{if(!e.inputType.startsWith('insert')||e.data==null)return;const next=input.value.slice(0,input.selectionStart)+e.data+input.value.slice(input.selectionEnd);const {clean,max}=limit(next);if(!/^\+?\d*$/.test(clean)||clean.length>max)e.preventDefault();});
+ input.addEventListener('paste',e=>{const data=e.clipboardData?.getData('text');if(data==null)return;e.preventDefault();const next=input.value.slice(0,input.selectionStart)+data+input.value.slice(input.selectionEnd);const {clean,max}=limit(next);if(/^\+?\d*$/.test(clean)&&clean.length<=max){input.value=clean;input.dispatchEvent(new Event('input',{bubbles:true}));}});
+ let previous='';
+ this._refresh=()=>{previous=input.value;refresh();};
+ input.addEventListener('input',e=>{e.stopPropagation();const {clean,max}=limit(input.value);if(!/^\+?\d*$/.test(clean)||clean.length>max)input.value=previous;else previous=input.value;refresh();this.dispatchEvent(new Event('input',{bubbles:true}));});
+ input.addEventListener('blur',()=>{if(this.value)input.value=this.value;previous=input.value;refresh();});
  refresh();
  }
  get value(){const s=(this._input?.value||'').trim().replace(/[\s()-]/g,'');const match=s.match(/^(?:\+255|255|0)?([67]\d{8})$/);return match?'+255'+match[1]:null;}
